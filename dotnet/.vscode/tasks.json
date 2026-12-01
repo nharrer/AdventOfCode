@@ -3,8 +3,14 @@
     "tasks": [
         {
             "label": "build-debug",
-            "type": "dotnet",
-            "task": "build",
+            "command": "dotnet",
+            "type": "process",
+            "args": [
+                "build",
+                "${workspaceFolder}/AdventOfCode.csproj",
+                "-c",
+                "Debug"
+            ],
             "group": "build",
             "problemMatcher": []
         },

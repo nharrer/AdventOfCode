@@ -3,6 +3,7 @@
     "debug.console.lineHeight": 13.0,
     "debug.console.collapseIdenticalLines": false,
     "editor.codeLens": false,
+    "dotnet.defaultSolution": "dotnet.sln",
     "[plaintext]": {
         "files.trimTrailingWhitespace": false
     }

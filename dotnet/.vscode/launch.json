@@ -8,9 +8,9 @@
             "program": "${workspaceFolder}/bin/Debug/net10.0/AdventOfCode.dll",
             "args": [
                 "--year",
-                "2022",
+                "2026",
                 "--day",
-                "02",
+                "01",
                 "--variant",
                 "default",
             ],
