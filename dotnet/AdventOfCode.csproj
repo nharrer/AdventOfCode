@@ -11,6 +11,7 @@
   <ItemGroup>
     <PackageReference Include="Google.OrTools" Version="9.14.6206" />
     <PackageReference Include="MathNet.Numerics" Version="5.0.0" />
+    <PackageReference Include="ScottPlot" Version="5.1.59" />
   </ItemGroup>
 
 </Project>
