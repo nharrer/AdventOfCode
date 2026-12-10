@@ -79,7 +79,11 @@ try {
     sw.Stop();
 
     instance.PrintSolutions(part1, part2);
-    Console.WriteLine($"\nDuration: {sw.Elapsed.TotalSeconds:F6} seconds");
+    string duration = $"{sw.Elapsed.TotalSeconds:F6} seconds";
+    if (sw.Elapsed.TotalSeconds >= 60) {
+        duration += $" ({(int)sw.Elapsed.TotalHours}h {sw.Elapsed.Minutes}m {sw.Elapsed.Seconds}s)";
+    }
+    Console.WriteLine($"\nDuration: {duration}");
 } catch (Exception ex) {
     Console.WriteLine($"Error: {ex.Message}");
 }
