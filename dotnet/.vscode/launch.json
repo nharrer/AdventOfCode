@@ -10,7 +10,7 @@
                 "--year",
                 "2026",
                 "--day",
-                "09",
+                "10",
                 "--variant",
                 "default",
             ],
@@ -30,16 +30,18 @@
             "program": "${workspaceFolder}/bin/Release/net10.0/AdventOfCode.dll",
             "args": [
                 "--year",
-                "2025",
+                "2026",
                 "--day",
-                "4"
+                "10",
+                "--variant",
+                "default",
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
             "console": "internalConsole",
             "logging": {
                 "moduleLoad": false
-            }
+            }^
         }
     ]
 }
