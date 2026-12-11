@@ -3,100 +3,76 @@ using System.Text.RegularExpressions;
 
 public partial class Year2026_Day11(string inputPath) : Solvable($"{inputPath}/input") {
 
-    enum Op { AddToAcc, SubAccFrom }
-    enum Cond { Always, Less, Greater }
+    const long TARGET = 2026;
 
-    class CPU {
-        public long acc = 2026;
-        public int sp = 0;
-
-        public List<Instruction> code = [];
-
-        public CPU(IEnumerable<string> lines) {
-            foreach (var line in lines) {
-                if (string.IsNullOrWhiteSpace(line)) {
-                    continue;
-                }
-                code.Add(Instruction.Parse(line));
-            }
-        }
-
-        public bool Halted => sp < 0 || sp >= code.Count;
-
-        public void Reset(long startAcc = 2026) {
-            acc = startAcc;
-            sp = 0;
-        }
-
-        public void Step() {
-            acc = code[sp].Execute(acc);
-            sp++;
-        }
-
-        public long Run() {
-            while (!Halted) {
-                Step();
-            }
-            return acc;
-        }
+    // acc = acc + V or V - acc, only when acc is in [Lo, Hi]
+    private record Instr(bool Sub, long V, long Lo, long Hi) {
+        public long Exec(long acc) => acc < Lo || acc > Hi ? acc : (Sub ? V - acc : acc + V);
     }
 
-    class Instruction {
-        public Op op;
-        public long value;
-        public Cond cond = Cond.Always;
-        public long condValue;
+    private record struct Range(long Lo, long Hi, long Count);
 
-        public bool Applies(long acc) => cond switch {
-            Cond.Less => acc < condValue,
-            Cond.Greater => acc > condValue,
-            _ => true,
-        };
-
-        public long Execute(long acc) {
-            if (!Applies(acc)) {
-                return acc;
-            }
-            return op == Op.AddToAcc ? acc + value : value - acc;
-        }
-
-        public static Instruction Parse(string line) {
-            var m = LineRegex().Match(line.Trim());
-            if (!m.Success) {
-                throw new FormatException($"Cannot parse instruction: '{line}'");
-            }
-            var ins = new Instruction();
-            if (m.Groups["add"].Success) {
-                ins.op = Op.AddToAcc;
-                ins.value = long.Parse(m.Groups["add"].Value);
-            } else {
-                ins.op = Op.SubAccFrom;
-                ins.value = long.Parse(m.Groups["sub"].Value);
-            }
-            if (m.Groups["cmp"].Success) {
-                ins.cond = m.Groups["cmp"].Value == "<" ? Cond.Less : Cond.Greater;
-                ins.condValue = long.Parse(m.Groups["cv"].Value);
-            }
-            return ins;
-        }
-
-        public override string ToString() {
-            var s = op == Op.AddToAcc ? $"acc = acc + {value}" : $"acc = {value} - acc";
-            if (cond != Cond.Always) {
-                s += $" if acc {(cond == Cond.Less ? "<" : ">")} {condValue}";
-            }
-            return s;
-        }
-    }
-
-    [GeneratedRegex(@"^acc = (?:acc \+ (?<add>-?\d+)|(?<sub>-?\d+) - acc)(?: if acc (?<cmp>[<>]) (?<cv>-?\d+))?$")]
+    [GeneratedRegex(@"^acc = (?:acc \+ (-?\d+)|(-?\d+) - acc)(?: if acc ([<>]) (-?\d+))?$")]
     private static partial Regex LineRegex();
 
     public override (object, object) Solve() {
-        var cpu = new CPU(_inputLines);
+        List<Instr> code = _inputLines.Select(Parse).ToList();
 
-        var sol1 = cpu.Run();
+        long sol1 = code.Aggregate(TARGET, (acc, ins) => ins.Exec(acc));
 
-        return (sol1, 0);
+        long bound = TARGET + code.Sum(ins => Math.Abs(ins.V));
+
+        List<Range> ranges = [new(-bound, bound, 1)];
+        foreach (var ins in code) {
+            var next = new List<Range>();
+            foreach (var p in ranges) {
+                if (p.Lo < ins.Lo) {
+                    next.Add(p with { Hi = Math.Min(p.Hi, ins.Lo - 1) });
+                }
+                if (p.Hi > ins.Hi) {
+                    next.Add(p with { Lo = Math.Max(p.Lo, ins.Hi + 1) });
+                }
+                long lo = Math.Max(p.Lo, ins.Lo), hi = Math.Min(p.Hi, ins.Hi);
+                if (lo <= hi) {
+                    next.Add(ins.Sub ? new(ins.V - hi, ins.V - lo, p.Count) : new(lo + ins.V, hi + ins.V, p.Count));
+                }
+            }
+            ranges = Merge(next);
+        }
+        long sol2 = ranges.Where(p => p.Lo <= TARGET && TARGET <= p.Hi).Sum(p => p.Count);
+
+        return (sol1, sol2);    // 15206733, 134650287810228
+    }
+
+    private List<Range> Merge(List<Range> ranges) {
+        var cuts = new SortedDictionary<long, long>();
+        foreach (var p in ranges) {
+            cuts[p.Lo] = cuts.GetValueOrDefault(p.Lo) + p.Count;
+            cuts[p.Hi + 1] = cuts.GetValueOrDefault(p.Hi + 1) - p.Count;
+        }
+        var result = new List<Range>();
+        long count = 0, from = 0;
+        foreach (var (pos, delta) in cuts) {
+            if (delta == 0) {
+                continue;
+            }
+            if (count != 0) {
+                result.Add(new(from, pos - 1, count));
+            }
+            count += delta;
+            from = pos;
+        }
+        return result;
+    }
+
+    private Instr Parse(string line) {
+        var m = LineRegex().Match(line.Trim());
+        bool sub = m.Groups[2].Success;
+        long v = long.Parse(m.Groups[sub ? 2 : 1].Value);
+        if (!m.Groups[3].Success) {
+            return new(sub, v, long.MinValue, long.MaxValue);
+        }
+        long cv = long.Parse(m.Groups[4].Value);
+        return m.Groups[3].Value == "<" ? new(sub, v, long.MinValue, cv - 1) : new(sub, v, cv + 1, long.MaxValue);
     }
 }
